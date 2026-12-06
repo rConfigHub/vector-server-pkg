@@ -308,8 +308,10 @@ class VectorHubManagementController extends Controller
     }
 
     /**
-     * A 422 telling the operator to run a root-only action on the server, with
-     * the exact command (RCO-1738). `root_command` lets the UI show it to copy.
+     * The root-only command for an action, for the operator to run on the
+     * server (RCO-2164). This is the normal path in systemd mode, so it is a
+     * 200 and nothing is queued; 422 stays for bad options. `root_command`
+     * lets the UI show it to copy.
      *
      * @param  array<int,string>  $flags
      */
@@ -318,10 +320,10 @@ class VectorHubManagementController extends Controller
         $command = $ctl->rootCommand($action, $flags);
 
         return response()->json([
-            'success' => false,
+            'success' => true,
             'message' => "Vector Hub {$action} needs root on this server, so it is not run from the web interface. On the server, run: {$command}",
             'root_command' => $command,
-        ], 422);
+        ]);
     }
 
     private function onOff(bool $enabled): string
