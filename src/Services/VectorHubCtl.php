@@ -35,6 +35,9 @@ class VectorHubCtl
     /** Written by rConfig V9's `rconfig:bosun-units --install`; its Horizon runs with NoNewPrivileges. */
     public const BOSUN_HORIZON_UNIT = '/etc/systemd/system/rconfig-horizon.service';
 
+    /** Present only in rConfig V9; a string so V8 never needs the class (RCO-2164). */
+    public const RCONFIG_V9_CLASS = 'App\\Services\\Bosun\\Runtime\\SystemdUnit';
+
     /** The root command that installs, upgrades or removes the hub in systemd mode. */
     public const ROOT_COMMAND = 'php artisan rconfig:vector-hub';
 
@@ -54,21 +57,18 @@ class VectorHubCtl
         return (string) (config('vector-server.hub.unit') ?: self::DEFAULT_UNIT);
     }
 
-    /**
-     * The service name for job output. In sudo mode the wrapper controls the
-     * unit its install script wrote: rconfig-vector-hub.service from rConfig
-     * V9 (RCO-1738), vector-hub.service before.
-     */
+    /** The service name for job output: vector-hub in sudo mode, as in 2.0.13 (RCO-2164). */
     public function serviceLabel(): string
     {
-        return $this->usesSystemd() || $this->unitInstalled() ? $this->unit() : 'vector-hub';
+        return $this->usesSystemd() ? $this->unit() : 'vector-hub';
     }
 
     /**
-     * 'systemd' or 'sudo'. `auto` picks systemd when Bosun's Horizon unit is
-     * installed, since sudo cannot work under its NoNewPrivileges. A file
-     * check rather than this process's own flags, so the web request and the
-     * Horizon job always agree.
+     * 'systemd' or 'sudo'. `auto` picks systemd only on rConfig V9 with Bosun's
+     * Horizon unit installed, since sudo cannot work under its NoNewPrivileges;
+     * rConfig V8 stays on sudo whatever unit files exist (RCO-2164). Checks
+     * files and classes rather than this process's own flags, so the web
+     * request and the Horizon job always agree.
      */
     public function mode(): string
     {
@@ -78,7 +78,7 @@ class VectorHubCtl
             return $configured;
         }
 
-        return $this->bosunUnitsInstalled() ? self::MODE_SYSTEMD : self::MODE_SUDO;
+        return $this->bosunUnitsInstalled() && $this->isRconfigV9() ? self::MODE_SYSTEMD : self::MODE_SUDO;
     }
 
     public function usesSystemd(): bool
@@ -213,12 +213,10 @@ class VectorHubCtl
         return $result->successful() ? "\n" . $result->output() : '';
     }
 
-    protected function unitInstalled(): bool
+    /** Only rConfig V9 ships Bosun's SystemdUnit class (RCO-2164). */
+    protected function isRconfigV9(): bool
     {
-        $path = '/etc/systemd/system/' . $this->unit();
-        clearstatcache(true, $path);
-
-        return is_file($path);
+        return class_exists(self::RCONFIG_V9_CLASS);
     }
 
     protected function bosunUnitsInstalled(): bool

@@ -52,7 +52,8 @@ return [
         // below through rConfig's polkit rule, and leaves install and
         // uninstall to `php artisan rconfig:vector-hub` run as root (rConfig
         // V9, where Horizon runs with NoNewPrivileges and sudo cannot work).
-        // 'auto' picks systemd when rConfig V9's Bosun units are installed.
+        // 'auto' picks systemd only on rConfig V9 with its Bosun units
+        // installed; rConfig V8 stays on sudo (RCO-2164).
         'control' => env('VECTOR_HUB_CONTROL', 'auto'),
         // The hub's systemd unit in systemd mode. Named rconfig-* so the
         // polkit rule covers it.
