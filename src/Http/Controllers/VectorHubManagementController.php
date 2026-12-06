@@ -15,6 +15,7 @@ use Rconfig\VectorServer\Models\AgentLog;
 use Rconfig\VectorServer\Models\VectorHubInstall;
 use Rconfig\VectorServer\Services\LiveChannelStatusService;
 use Rconfig\VectorServer\Services\VectorHubClient;
+use Rconfig\VectorServer\Services\VectorHubCtl;
 use Rconfig\VectorServer\Services\VectorHubHelperCheck;
 
 /**
@@ -26,7 +27,7 @@ class VectorHubManagementController extends Controller
 {
     use RespondsWithHttpStatus;
 
-    public function status(VectorHubClient $hub, VectorHubHelperCheck $helper)
+    public function status(VectorHubClient $hub, VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $this->authorize('agent.view');
 
@@ -81,7 +82,12 @@ class VectorHubManagementController extends Controller
             'ssh_idle_timeout' => $this->sshIdleTimeout(),
             'helper_installed' => $helperProblems === [],
             'helper_problems' => $helperProblems,
-            'helper_fix' => VectorHubHelperCheck::FIX,
+            'helper_fix' => $ctl->usesSystemd() ? 'On the server, run: ' . $ctl->rootCommand('upgrade') : VectorHubHelperCheck::FIX,
+            // RCO-1738: 'systemd' on rConfig V9. Install and uninstall then run
+            // on the server; the UI shows the root command instead of queuing.
+            'control_mode' => $ctl->mode(),
+            'install_command' => $ctl->usesSystemd() ? $ctl->rootCommand('install') : null,
+            'uninstall_command' => $ctl->usesSystemd() ? $ctl->rootCommand('uninstall') : null,
         ]);
     }
 
@@ -216,11 +222,11 @@ class VectorHubManagementController extends Controller
      * root-owned wrapper (HubServiceActionJob); poll the result through
      * installStatus().
      */
-    public function restartService(Request $request, VectorHubHelperCheck $helper)
+    public function restartService(Request $request, VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $this->authorize('agent.update');
 
-        if ($response = $this->helperMissingResponse($helper)) {
+        if ($response = $this->helperMissingResponse($helper, $ctl)) {
             return $response;
         }
 
@@ -239,7 +245,7 @@ class VectorHubManagementController extends Controller
      * Horizon worker reads the source through the vector-hub group, with no
      * sudo. Poll the result through installStatus().
      */
-    public function resyncCerts(Request $request, VectorHubClient $hub, VectorHubHelperCheck $helper)
+    public function resyncCerts(Request $request, VectorHubClient $hub, VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $this->authorize('agent.update');
 
@@ -249,7 +255,7 @@ class VectorHubManagementController extends Controller
 
         // The re-sync reads the hub's certs through the vector-hub group, which
         // the same helper command sets up, so it waits for the helper too.
-        if ($response = $this->helperMissingResponse($helper)) {
+        if ($response = $this->helperMissingResponse($helper, $ctl)) {
             return $response;
         }
 
@@ -292,13 +298,38 @@ class VectorHubManagementController extends Controller
     /**
      * A 422 naming the problem and the fix when the root-owned helper is not
      * ready, so an action is never queued only to fail in Horizon. Null when
-     * the helper is ready.
+     * the helper is ready. Sudo mode keeps the 2.0.13 message (RCO-2164).
      */
-    private function helperMissingResponse(VectorHubHelperCheck $helper)
+    private function helperMissingResponse(VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $problems = $helper->problems();
 
-        return $problems === [] ? null : $this->failureResponse(VectorHubHelperCheck::failureMessage($problems), 422);
+        if ($problems === []) {
+            return null;
+        }
+
+        $message = $ctl->usesSystemd() ? $helper->failureMessageFor($problems) : VectorHubHelperCheck::failureMessage($problems);
+
+        return $this->failureResponse($message, 422);
+    }
+
+    /**
+     * The root-only command for an action, for the operator to run on the
+     * server (RCO-2164). This is the normal path in systemd mode, so it is a
+     * 200 and nothing is queued; 422 stays for bad options. `root_command`
+     * lets the UI show it to copy.
+     *
+     * @param  array<int,string>  $flags
+     */
+    private function rootStepResponse(VectorHubCtl $ctl, string $action, array $flags = [])
+    {
+        $command = $ctl->rootCommand($action, $flags);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Vector Hub {$action} needs root on this server, so it is not run from the web interface. On the server, run: {$command}",
+            'root_command' => $command,
+        ]);
     }
 
     private function onOff(bool $enabled): string
@@ -312,11 +343,13 @@ class VectorHubManagementController extends Controller
      * Every operator flag is validated here with the same rules the wrapper
      * applies, so a bad value is a 422 here rather than a failed run.
      */
-    public function install(Request $request, VectorHubHelperCheck $helper)
+    public function install(Request $request, VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $this->authorize('agent.update');
 
-        if ($response = $this->helperMissingResponse($helper)) {
+        // RCO-1738: on rConfig V9 the install needs root, so it is not queued.
+        // The flags are still validated below and returned as the command to run.
+        if (! $ctl->isRootOnly('install') && ($response = $this->helperMissingResponse($helper, $ctl))) {
             return $response;
         }
 
@@ -364,6 +397,10 @@ class VectorHubManagementController extends Controller
             array_push($args, '--hub-bin', $validated['hub_bin']);
         }
 
+        if ($ctl->isRootOnly('install')) {
+            return $this->rootStepResponse($ctl, 'install', $args);
+        }
+
         $install = VectorHubInstall::create([
             'status' => 'queued',
             'user_id' => optional($request->user())->id,
@@ -378,11 +415,15 @@ class VectorHubManagementController extends Controller
      * config, service account, and clear the rConfig .env keys). Runs the
      * wrapper's uninstall action through InstallVectorHubJob.
      */
-    public function uninstall(Request $request, VectorHubHelperCheck $helper)
+    public function uninstall(Request $request, VectorHubHelperCheck $helper, VectorHubCtl $ctl)
     {
         $this->authorize('agent.update');
 
-        if ($response = $this->helperMissingResponse($helper)) {
+        if ($ctl->isRootOnly('uninstall')) {
+            return $this->rootStepResponse($ctl, 'uninstall');
+        }
+
+        if ($response = $this->helperMissingResponse($helper, $ctl)) {
             return $response;
         }
 
