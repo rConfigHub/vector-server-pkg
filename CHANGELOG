@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.14] – 2026-12-06
+- RCO-2164: Under rConfig V9's systemd units, Vector Hub runs as
+rconfig-vector-hub.service and is controlled with systemctl through
+polkit instead of sudo. Install and uninstall return the root command
+(php artisan rconfig:vector-hub install|uninstall) with a 200 instead
+of running it. V8 keeps the sudo path.
+- RCO-2164: `VECTOR_HUB_CONTROL=auto` (the default) picks systemd only on
+rConfig V9 with its Bosun units installed. rConfig V8 stays on sudo even
+when an rconfig-horizon.service unit file exists. `sudo` and `systemd`
+still force a mode.
+- RCO-2164: In sudo mode, install, uninstall, restart and certificate
+re-sync behave as in 2.0.13: the jobs are queued, a missing helper is a
+422 with the 2.0.13 message, and job output names the vector-hub service.
+
 ## [2.0.13] – 2026-11-08
 - RCO-2024 `POST /api/v2/agents/provision` now needs a REST API token with the `agents.write` ability (added in rConfig V8.4.2), and the token owner needs `agent.create` to create an agent or `agent.update` to issue a new install command for an existing one. Before, any active token could provision agents. **Upgrade action:** existing provisioning tokens don't have `agents.write` and token abilities can't be edited, so create a new token with **Provision Vector agents** ticked and swap it into Ansible, Terraform or CI runbooks, or they get `403`.
 
