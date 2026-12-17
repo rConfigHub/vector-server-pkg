@@ -22,6 +22,7 @@ class AgentPingController extends Controller
         $perPage = $request->integer('per_page', 100);
 
         $devices = Device::where('agent_id', $agent->id)
+            ->where('status', '!=', Device::STATUS_DISABLED)
             ->select('id', 'device_ip')
             ->orderBy('id')
             ->paginate($perPage);
@@ -46,11 +47,17 @@ class AgentPingController extends Controller
 
         // verify all device IDs belong to this agent before touching anything
         $requestedIds = collect($request->ping_jobs)->pluck('id');
-        $ownedIds = Device::where('agent_id', $agent->id)
+        $agentIds = Device::where('agent_id', $agent->id)
             ->whereIn('id', $requestedIds)
             ->pluck('id');
 
-        $unauthorisedIds = $requestedIds->diff($ownedIds)->values()->toArray();
+        $unauthorisedIds = $requestedIds->diff($agentIds)->values()->toArray();
+
+        // manually disabled devices are skipped silently so a ping never overwrites status 100
+        $ownedIds = Device::where('agent_id', $agent->id)
+            ->whereIn('id', $requestedIds)
+            ->where('status', '!=', Device::STATUS_DISABLED)
+            ->pluck('id');
 
         // build the upsert payload — only for devices this agent owns
         $upsertData = collect($request->ping_jobs)

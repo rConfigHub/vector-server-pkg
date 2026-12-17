@@ -45,7 +45,9 @@ class VectorCleanupStaleJobs extends Command
                     $fresh->save();
 
                     $transitioned = (new RunTrackerService)->markUnitFailedByUlid($fresh->ulid, 'Agent retries exhausted - job timed out.');
-                    Device::where('id', $fresh->device_id)->update(['status' => 0]);
+                    Device::where('id', $fresh->device_id)
+                        ->where('status', '!=', Device::STATUS_DISABLED)
+                        ->update(['status' => 0]);
 
                     if ($transitioned) {
                         $notifyDeviceId = (int) $fresh->device_id;

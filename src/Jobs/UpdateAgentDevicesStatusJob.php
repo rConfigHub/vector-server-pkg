@@ -2,6 +2,7 @@
 
 namespace Rconfig\VectorServer\Jobs;
 
+use App\Models\Device;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -40,7 +41,10 @@ class UpdateAgentDevicesStatusJob implements ShouldQueue
         }
 
         // Update all devices belonging to this agent
-        $updatedCount = $agent->devices()->update(['status' => $this->newStatus]);
+        // Manually disabled devices (status 100) keep their status (RCO-2476)
+        $updatedCount = $agent->devices()
+            ->where('status', '!=', Device::STATUS_DISABLED)
+            ->update(['status' => $this->newStatus]);
 
         // Log the device status change
         $this->logDeviceStatusChange($agent, $updatedCount);

@@ -172,7 +172,10 @@ class AgentQueueController extends Controller
 
     private function updateDeviceStatus($deviceId, $status)
     {
-        Device::where('id', $deviceId)->update(['status' => $status]);
+        // Never overwrite a manually disabled device (RCO-2476)
+        Device::where('id', $deviceId)
+            ->where('status', '!=', Device::STATUS_DISABLED)
+            ->update(['status' => $status]);
     }
 
     /**

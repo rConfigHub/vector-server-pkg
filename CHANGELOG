@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.15] – 2026-12-17
+- RCO-2476: Devices disabled manually in the UI (status 100) no longer return to online or offline before the next backup. `GET /devices` skips disabled devices, the bulk ping update ignores them silently, and the agent job completion, agent recovered, agent down or disabled and stale job cleanup status writes leave status 100 untouched.
+- RCO-2476: `device_checksum` in the sync response now covers enabled devices only (still md5 of ordered ids joined by comma, empty when none), so disabling or enabling a device makes the agent reload its device list. The `GET /devices` fields are unchanged.
+
 ## [2.0.14] – 2026-12-06
 - RCO-2164: Under rConfig V9's systemd units, Vector Hub runs as
 rconfig-vector-hub.service and is controlled with systemctl through
