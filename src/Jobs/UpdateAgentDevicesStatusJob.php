@@ -10,6 +10,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Rconfig\VectorServer\Models\Agent;
 use Rconfig\VectorServer\Models\AgentLog;
+use Rconfig\VectorServer\Services\EnabledDevices;
 
 class UpdateAgentDevicesStatusJob implements ShouldQueue
 {
@@ -42,8 +43,7 @@ class UpdateAgentDevicesStatusJob implements ShouldQueue
 
         // Update all devices belonging to this agent
         // Manually disabled devices (status 100) keep their status (RCO-2476)
-        $updatedCount = $agent->devices()
-            ->where('status', '!=', Device::STATUS_DISABLED)
+        $updatedCount = EnabledDevices::apply($agent->devices())
             ->update(['status' => $this->newStatus]);
 
         // Log the device status change

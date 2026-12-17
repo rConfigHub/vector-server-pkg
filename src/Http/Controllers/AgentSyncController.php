@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Rconfig\VectorServer\Jobs\UpdateAgentDevicesStatusJob;
 use Rconfig\VectorServer\Models\Agent;
 use Rconfig\VectorServer\Models\AgentLog;
+use Rconfig\VectorServer\Services\EnabledDevices;
 
 class AgentSyncController extends Controller
 {
@@ -66,8 +67,7 @@ class AgentSyncController extends Controller
 
         // Checksum covers enabled devices only, matching GET /devices, so disabling
         // or enabling a device makes the agent reload its list (RCO-2476).
-        $checksumIds = $this->agent->devices()
-            ->where('status', '!=', Device::STATUS_DISABLED)
+        $checksumIds = EnabledDevices::apply($this->agent->devices())
             ->orderBy('id')
             ->pluck('id')
             ->toArray();

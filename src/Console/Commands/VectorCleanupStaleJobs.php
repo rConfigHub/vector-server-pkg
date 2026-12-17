@@ -4,6 +4,7 @@ namespace Rconfig\VectorServer\Console\Commands;
 
 use App\Models\Device;
 use App\Services\Notifications\AgentDeviceFailureNotifier;
+use Rconfig\VectorServer\Services\EnabledDevices;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Rconfig\VectorServer\Models\AgentQueue;
@@ -45,8 +46,7 @@ class VectorCleanupStaleJobs extends Command
                     $fresh->save();
 
                     $transitioned = (new RunTrackerService)->markUnitFailedByUlid($fresh->ulid, 'Agent retries exhausted - job timed out.');
-                    Device::where('id', $fresh->device_id)
-                        ->where('status', '!=', Device::STATUS_DISABLED)
+                    EnabledDevices::apply(Device::where('id', $fresh->device_id))
                         ->update(['status' => 0]);
 
                     if ($transitioned) {
