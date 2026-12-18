@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.15] – 2026-12-18
+- RCO-1305: The device port override is now sent to the agent. A leftover
+line reset the port to the connection template's port (or 22), so devices
+with a port override were contacted on the wrong port.
+- RCO-1305: The connection template's `enableUsername` and
+`enableUsernamePrmpt` auth settings are now passed to the agent, so devices
+that ask for a username when entering enable mode can be reached.
+
 ## [2.0.14] – 2026-12-06
 - RCO-2164: Under rConfig V9's systemd units, Vector Hub runs as
 rconfig-vector-hub.service and is controlled with systemctl through
