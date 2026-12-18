@@ -7,6 +7,7 @@ use App\Http\Controllers\QueryFilters\QueryFilterMultipleFields;
 use App\Models\Device;
 use App\Services\Notifications\AgentDeviceDownloadCompletedNotifier;
 use App\Services\Notifications\AgentDeviceFailureNotifier;
+use Rconfig\VectorServer\Services\EnabledDevices;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -172,7 +173,9 @@ class AgentQueueController extends Controller
 
     private function updateDeviceStatus($deviceId, $status)
     {
-        Device::where('id', $deviceId)->update(['status' => $status]);
+        // Never overwrite a manually disabled device (RCO-2476)
+        EnabledDevices::apply(Device::where('id', $deviceId))
+            ->update(['status' => $status]);
     }
 
     /**
