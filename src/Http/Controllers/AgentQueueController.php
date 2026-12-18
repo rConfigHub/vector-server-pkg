@@ -7,13 +7,13 @@ use App\Http\Controllers\QueryFilters\QueryFilterMultipleFields;
 use App\Models\Device;
 use App\Services\Notifications\AgentDeviceDownloadCompletedNotifier;
 use App\Services\Notifications\AgentDeviceFailureNotifier;
-use Rconfig\VectorServer\Services\EnabledDevices;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Rconfig\VectorServer\Models\Agent;
 use Rconfig\VectorServer\Models\AgentQueue;
 use Rconfig\VectorServer\Services\AgentTaskRuns\RunTrackerService;
+use Rconfig\VectorServer\Services\EnabledDevices;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 

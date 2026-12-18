@@ -4,11 +4,11 @@ namespace Rconfig\VectorServer\Console\Commands;
 
 use App\Models\Device;
 use App\Services\Notifications\AgentDeviceFailureNotifier;
-use Rconfig\VectorServer\Services\EnabledDevices;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Rconfig\VectorServer\Models\AgentQueue;
 use Rconfig\VectorServer\Services\AgentTaskRuns\RunTrackerService;
+use Rconfig\VectorServer\Services\EnabledDevices;
 
 class VectorCleanupStaleJobs extends Command
 {
