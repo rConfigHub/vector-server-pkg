@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Rconfig\VectorServer\Models\Agent;
 use Rconfig\VectorServer\Models\AgentQueue;
 use Rconfig\VectorServer\Services\AgentTaskRuns\RunTrackerService;
+use Rconfig\VectorServer\Services\EnabledDevices;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -172,7 +173,9 @@ class AgentQueueController extends Controller
 
     private function updateDeviceStatus($deviceId, $status)
     {
-        Device::where('id', $deviceId)->update(['status' => $status]);
+        // Never overwrite a manually disabled device (RCO-2476)
+        EnabledDevices::apply(Device::where('id', $deviceId))
+            ->update(['status' => $status]);
     }
 
     /**

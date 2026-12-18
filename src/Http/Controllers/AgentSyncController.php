@@ -3,12 +3,14 @@
 namespace Rconfig\VectorServer\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Device;
 use App\Services\Notifications\AgentStatusNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Rconfig\VectorServer\Jobs\UpdateAgentDevicesStatusJob;
 use Rconfig\VectorServer\Models\Agent;
 use Rconfig\VectorServer\Models\AgentLog;
+use Rconfig\VectorServer\Services\EnabledDevices;
 
 class AgentSyncController extends Controller
 {
@@ -62,7 +64,14 @@ class AgentSyncController extends Controller
 
         // Hide sensitive data before returning
         $deviceIds = $this->agent->devices()->orderBy('id')->pluck('id')->toArray();
-        $deviceChecksum = empty($deviceIds) ? '' : md5(implode(',', $deviceIds));
+
+        // Checksum covers enabled devices only, matching GET /devices, so disabling
+        // or enabling a device makes the agent reload its list (RCO-2476).
+        $checksumIds = EnabledDevices::apply($this->agent->devices())
+            ->orderBy('id')
+            ->pluck('id')
+            ->toArray();
+        $deviceChecksum = empty($checksumIds) ? '' : md5(implode(',', $checksumIds));
 
         // Recovery notification fires after the transaction commits (RCO-1595)
         if ($wasDown) {
