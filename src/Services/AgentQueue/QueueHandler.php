@@ -120,8 +120,6 @@ class QueueHandler
         $connection_params['port'] = ! empty($deviceRecord['device_port_override'])
             ? (string) $deviceRecord['device_port_override']
             : $templatePort;
-
-        $connection_params['port'] = isset($yamlContents['connect']['port']) ? (string) $yamlContents['connect']['port'] : '22';
         $connection_params['retries'] = isset($yamlContents['connect']['retries']) ? $yamlContents['connect']['retries'] : 3;
         $connection_params['isNonInteractiveMode'] = isset($yamlContents['connect']['isNonInteractiveMode']) ? $yamlContents['connect']['isNonInteractiveMode'] : false;
         $connection_params['ctrlYLogin'] = isset($yamlContents['connect']['ctrlYLogin']) && $yamlContents['connect']['ctrlYLogin'] === 'on' ? 'on' : 'off';
@@ -134,6 +132,8 @@ class QueueHandler
         }
         $connection_params['enable'] = isset($yamlContents['auth']['enable']) && $yamlContents['auth']['enable'] === 'on' ? 'on' : 'off';
         $connection_params['enableCmd'] = isset($yamlContents['auth']['enableCmd']) ? $yamlContents['auth']['enableCmd'] : '';
+        $connection_params['enableUsername'] = isset($yamlContents['auth']['enableUsername']) && $yamlContents['auth']['enableUsername'] === 'on' ? 'on' : 'off';
+        $connection_params['enableUsernamePrmpt'] = isset($yamlContents['auth']['enableUsernamePrmpt']) ? $yamlContents['auth']['enableUsernamePrmpt'] : '';
         $connection_params['enablePassPrmpt'] = isset($yamlContents['auth']['enablePassPrmpt']) ? $yamlContents['auth']['enablePassPrmpt'] : '';
         $connection_params['hpAnyKeyStatus'] = isset($yamlContents['auth']['hpAnyKeyStatus']) && $yamlContents['auth']['hpAnyKeyStatus'] === 'on' ? 'on' : 'off';
         $connection_params['hpAnyKeyPrmpt'] = isset($yamlContents['auth']['hpAnyKeyPrmpt']) ? $yamlContents['auth']['hpAnyKeyPrmpt'] : '';
