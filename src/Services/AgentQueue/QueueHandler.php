@@ -2,13 +2,11 @@
 
 namespace Rconfig\VectorServer\Services\AgentQueue;
 
-use App\Models\Template;
 use App\Services\Connections\Params\DeviceParams;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Rconfig\VectorServer\Models\AgentQueue;
 use Rconfig\VectorServer\Services\AgentTaskRuns\RunTrackerService;
-use Symfony\Component\Yaml\Yaml;
 
 class QueueHandler
 {
@@ -28,9 +26,8 @@ class QueueHandler
         }
 
         try {
-            $template = Template::where('id', $device['device_template'])->first();
-            $fileContents = file_get_contents(storage_path() . $template->fileName);
-            $yamlContents = Yaml::parse($fileContents);
+            $yamlContents = (array) (new DeviceParams($device))->getAllDeviceParams();
+            unset($yamlContents['deviceparams']);
 
             $created = 0;
 
@@ -85,7 +82,7 @@ class QueueHandler
 
                 return false;
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $logmsg = 'Error creating agent queue record for device ID: ' . $deviceId . ' ' . $e->getMessage();
             activityLogIt(__CLASS__, __FUNCTION__, 'error', $logmsg, 'connection', '', '', 'agent_queue', $deviceId);
 
@@ -113,7 +110,7 @@ class QueueHandler
         ];
 
         // Connect params
-        $connection_params['timeout'] = isset($yamlContents['connect']['timeout']) ? $yamlContents['connect']['timeout'] : 30;
+        $connection_params['timeout'] = $yamlContents['connect']['readTimeout'] ?? $yamlContents['connect']['timeout'] ?? 30;
         $connection_params['retry_count'] = isset($yamlContents['connect']['retry_count']) ? $yamlContents['connect']['retry_count'] : 3;
         $connection_params['protocol'] = isset($yamlContents['connect']['protocol']) ? $yamlContents['connect']['protocol'] : 'ssh-agent';
         $templatePort = isset($yamlContents['connect']['port']) ? (string) $yamlContents['connect']['port'] : '22';
