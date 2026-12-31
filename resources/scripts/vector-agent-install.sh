@@ -33,6 +33,8 @@ umask 077
 # One line per published Linux agent release: version, then SHA256.
 # Taken from the agent release build, never from an rConfig server.
 PINNED_RELEASES="
+2.0.3 b473188a540f891ebb36be9b3cd7e02785cb9c736b37e0731a866f2ca29349ba
+2.0.2 6e5e7b23baaae346d5bc44a27e4570dba1cab40e9ebfbe6167356c8735b90e69
 2.0.1 1e28a22df13cfc6029992c51d1063dbbc700d75a03dbd9f460259fd39b88cb61
 2.0.0 16317c42dd3390b278e9fcf1bcd84715b301c7f7d1cc08595de9c750962a27ee
 1.1.4 c629244e9c5f922b5da8be206180774eeb3d0bb029a27a28bcfabf56953de5b4

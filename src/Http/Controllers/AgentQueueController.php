@@ -147,6 +147,12 @@ class AgentQueueController extends Controller
             return response()->json(['error' => 'Job not found'], 422);
         }
 
+        // An agent can run a second copy of a job. When the first run succeeded, a failed
+        // copy must not use up a retry or mark the device down (RCO-2757).
+        if ($job->processed) {
+            return response()->json(['success' => true]);
+        }
+
         if ($job->retry_attempt > 0) {
             $job->retry_attempt--;
         }

@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.18] – 2026-12-31
+- RCO-2757: Each job runs once. Before, an agent could run a job again when
+it took longer than the poll interval, or waited behind others for longer.
+This needs Vector agent 2.0.3, which ignores copies of the jobs it already
+holds. Retries after a real failure still run.
+- RCO-2757: A config upload or failure report for a job that is already
+processed returns success and does nothing, which also protects older
+agents. Before, a second copy of a job could save the config twice, or use
+up a retry and mark the device down after a good backup.
+- RCO-2756: Agents get the connect wait in a new optional field,
+`connect_timeout`, when the device has both a connect wait and a read wait.
+Vector agent 2.0.3 uses it, so an unreachable device fails quickly and a
+slow device keeps its full read wait. `timeout` is unchanged, older agents
+ignore the new field, and V8 payloads are unchanged.
+- RCO-2756: New `Rconfig\VectorServer\Capabilities` class lists what the
+package supports, so the app no longer has to read the package's source.
+- RCO-2767: The installer accepts the published Vector agents 2.0.3 (SHA256
+`b473188a540f891ebb36be9b3cd7e02785cb9c736b37e0731a866f2ca29349ba`) and
+2.0.2 (SHA256
+`6e5e7b23baaae346d5bc44a27e4570dba1cab40e9ebfbe6167356c8735b90e69`). The
+2.0.17 installer refuses both with "not a known rConfig Vector agent
+release".
+- Installer SHA256 for this release: `d71b08fac88f9ec7534560ad9af999d8c62fae19f0a45717f55a5dbc50e3ef3d`.
+
 ## [2.0.17] – 2026-12-31
 - RCO-2401: Agents take connection values from the device's driver profile
 (DeviceParams). The agent timeout uses the read wait. A device with no

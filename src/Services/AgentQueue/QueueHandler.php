@@ -92,6 +92,22 @@ class QueueHandler
         return true;
     }
 
+    /**
+     * The connect wait in seconds, only when the app gives it apart from the read wait
+     * (RCO-2756). Null leaves the payload as it was: rConfig V8 sends only a timeout.
+     */
+    private function separateConnectTimeout(array $yamlContents): ?int
+    {
+        $connectWait = $yamlContents['connect']['timeout'] ?? null;
+        $readWait = $yamlContents['connect']['readTimeout'] ?? null;
+
+        if (! is_numeric($connectWait) || ! is_numeric($readWait) || $connectWait <= 0 || $readWait <= 0) {
+            return null;
+        }
+
+        return (int) ceil((float) $connectWait);
+    }
+
     public function buildConnectionParams(array $yamlContents, array $device, string $command): array
     {
         // Use DeviceParams to properly resolve device_credentials for the device, if present
@@ -111,6 +127,10 @@ class QueueHandler
 
         // Connect params
         $connection_params['timeout'] = $yamlContents['connect']['readTimeout'] ?? $yamlContents['connect']['timeout'] ?? 30;
+        $connectTimeout = $this->separateConnectTimeout($yamlContents);
+        if ($connectTimeout !== null) {
+            $connection_params['connect_timeout'] = $connectTimeout;
+        }
         $connection_params['retry_count'] = isset($yamlContents['connect']['retry_count']) ? $yamlContents['connect']['retry_count'] : 3;
         $connection_params['protocol'] = isset($yamlContents['connect']['protocol']) ? $yamlContents['connect']['protocol'] : 'ssh-agent';
         $templatePort = isset($yamlContents['connect']['port']) ? (string) $yamlContents['connect']['port'] : '22';
