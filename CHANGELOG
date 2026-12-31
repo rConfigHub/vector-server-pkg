@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.17] – 2026-12-31
+- RCO-2401: Agents take connection values from the device's driver profile
+(DeviceParams). The agent timeout uses the read wait. A device with no
+template logs an error and no longer throws. V8 payloads are unchanged.
+
 ## [2.0.16] – 2026-12-18
 - RCO-2476: Devices disabled manually in the UI (status 100) no longer
 return to online or offline before the next backup. `GET /devices` skips
