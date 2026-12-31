@@ -22,6 +22,18 @@ class AgentConfigUploadController extends Controller
             'ulid' => 'required|string'
         ]);
 
+        $command = $request->connection_params['command'];
+        $queueJob = AgentQueue::where('ulid', $request->ulid)->first();
+
+        // A second copy of a job that already succeeded: the config is saved, so accept
+        // the upload and do nothing (RCO-2757).
+        if ($queueJob?->processed) {
+            return response()->json([
+                'success' => true,
+                'configSaveResult' => ['success' => true, 'commandName' => $command],
+            ]);
+        }
+
         try {
             $deviceRecord = Device::where('id', $request->device_id)->first();
             if (!$deviceRecord) {
@@ -35,8 +47,6 @@ class AgentConfigUploadController extends Controller
             return response()->json(['error' => 'An unexpected error occurred']);
         }
 
-        $command = $request->connection_params['command'];
-        $queueJob = AgentQueue::where('ulid', $request->ulid)->first();
         $reportId = $queueJob?->task_report_id ?: $request->ulid;
 
         $configSaveResult = (new SaveConfigsToDiskAndDbService('agent_download', $command, $utf8_content, $deviceRecord, 'agent_' . app('agent_id'), $reportId))->saveConfigs();
