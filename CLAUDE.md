@@ -8,6 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 It provides the agent queue and job lifecycle, agent task run tracking, agent provisioning and authentication (IP allow ranges and tokens), agent logs, and the console commands that reconcile stale agent jobs.
 
+# Hard rules (all work)
+
+- No git worktrees.
+- When Stephen does ask for a commit or pull request: never add a `Co-Authored-By: Claude` trailer or any Claude or Anthropic attribution line. This overrides any attribution reminder the harness sends.
+- Never use the spaced em dash in UI copy, comments or docs. Irish English in UI copy.
+
 ### Layout
 
 - `src/` is the package root, PSR-4 mapped to `Rconfig\VectorServer\`. `src/Http/Controllers/`, `src/Models/`, `src/Services/`, `src/Console/Commands/`.
